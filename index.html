@@ -1,0 +1,623 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>GreenwashGuard (MVP)</title>
+
+    <!-- All styling is inline for now so this can run as a single-file MVP -->
+    <style>
+      :root{
+        --bg0:#0b1220;
+        --bg1:#0f1b2e;
+        --card: rgba(255,255,255,0.08);
+        --card2: rgba(255,255,255,0.06);
+        --border: rgba(255,255,255,0.14);
+        --text: rgba(255,255,255,0.92);
+        --muted: rgba(255,255,255,0.72);
+        --muted2: rgba(255,255,255,0.58);
+        --shadow: 0 10px 35px rgba(0,0,0,0.35);
+        --shadow2: 0 8px 20px rgba(0,0,0,0.25);
+        --radius: 18px;
+
+        --accent: #7c3aed; /* main purple */
+        --accent2:#22c55e; /* green highlight */
+        --warn:#fbbf24;
+        --danger:#fb7185;
+
+        --ring: 0 0 0 4px rgba(124,58,237,0.25);
+      }
+
+      *{ box-sizing:border-box; }
+      html, body { height:100%; }
+      body{
+        margin:0;
+        color:var(--text);
+        font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+        background:
+          radial-gradient(1200px 800px at 15% 15%, rgba(124,58,237,0.35), transparent 55%),
+          radial-gradient(1000px 700px at 85% 20%, rgba(34,197,94,0.25), transparent 55%),
+          radial-gradient(900px 700px at 60% 85%, rgba(56,189,248,0.18), transparent 55%),
+          linear-gradient(180deg, var(--bg0), var(--bg1));
+      }
+
+      a{ color: inherit; }
+
+      /* Page layout wrapper */
+      .wrap{
+        max-width: 1100px;
+        margin: 0 auto;
+        padding: 28px 16px 70px;
+      }
+
+      /* Header row */
+      .topbar{
+        display:flex;
+        align-items:flex-start;
+        justify-content:space-between;
+        gap: 14px;
+        margin-bottom: 18px;
+      }
+
+      .title{
+        display:flex;
+        gap: 12px;
+        align-items:center;
+      }
+
+      /* “GG” badge in the corner */
+      .logo{
+        width: 44px;
+        height: 44px;
+        border-radius: 14px;
+        background:
+          linear-gradient(135deg, rgba(124,58,237,0.95), rgba(34,197,94,0.85));
+        box-shadow: var(--shadow2);
+        display:grid;
+        place-items:center;
+        font-weight:800;
+        letter-spacing:-0.5px;
+      }
+
+      h1{
+        font-size: 28px;
+        line-height: 1.15;
+        margin: 0;
+        letter-spacing: -0.5px;
+      }
+
+      .subtitle{
+        margin-top: 6px;
+        color: var(--muted);
+        font-size: 14px;
+        line-height: 1.5;
+      }
+
+      /* “API running…” pill in the top right */
+      .badge{
+        display:inline-flex;
+        align-items:center;
+        gap: 8px;
+        padding: 10px 12px;
+        border-radius: 999px;
+        background: rgba(255,255,255,0.08);
+        border: 1px solid var(--border);
+        box-shadow: var(--shadow2);
+        color: var(--muted);
+        font-size: 13px;
+        white-space: nowrap;
+      }
+
+      .dot{
+        width: 10px;
+        height: 10px;
+        border-radius: 999px;
+        background: var(--accent2);
+        box-shadow: 0 0 0 4px rgba(34,197,94,0.18);
+      }
+
+      /* Main layout (2 columns on desktop, 1 column on mobile) */
+      .grid{
+        display:grid;
+        grid-template-columns: 1.15fr 0.85fr;
+        gap: 16px;
+      }
+
+      @media (max-width: 980px){
+        .grid{ grid-template-columns: 1fr; }
+        .badge{ display:none; }
+      }
+
+      /* Generic “glass” cards */
+      .card{
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        overflow:hidden;
+      }
+
+      .cardHeader{
+        padding: 16px 16px 12px;
+        border-bottom: 1px solid rgba(255,255,255,0.10);
+        background: linear-gradient(180deg, rgba(255,255,255,0.06), transparent);
+        display:flex;
+        align-items:flex-start;
+        justify-content:space-between;
+        gap: 10px;
+      }
+
+      .cardHeader h2{
+        margin: 0;
+        font-size: 16px;
+        letter-spacing: -0.2px;
+      }
+
+      .cardHeader p{
+        margin: 6px 0 0;
+        color: var(--muted2);
+        font-size: 13px;
+        line-height: 1.5;
+      }
+
+      .cardBody{
+        padding: 14px 16px 16px;
+      }
+
+      /* Form basics */
+      label{
+        display:block;
+        font-size: 12px;
+        color: var(--muted2);
+        margin-bottom: 6px;
+        letter-spacing: 0.2px;
+      }
+
+      .row{
+        display:flex;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+
+      .field{
+        flex: 1;
+        min-width: 160px;
+      }
+
+      input, select, textarea{
+        width: 100%;
+        background: rgba(255,255,255,0.06);
+        border: 1px solid rgba(255,255,255,0.14);
+        color: var(--text);
+        border-radius: 12px;
+        padding: 10px 12px;
+        outline: none;
+        transition: transform .06s ease, border-color .15s ease, box-shadow .15s ease, background .15s ease;
+      }
+
+      textarea{
+        min-height: 180px;
+        resize: vertical;
+        line-height: 1.45;
+      }
+
+      input:focus, select:focus, textarea:focus{
+        border-color: rgba(124,58,237,0.7);
+        box-shadow: var(--ring);
+        background: rgba(255,255,255,0.08);
+      }
+
+      /* Buttons */
+      .actions{
+        display:flex;
+        align-items:center;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-top: 10px;
+      }
+
+      button{
+        border: 0;
+        cursor: pointer;
+        padding: 10px 14px;
+        border-radius: 12px;
+        font-weight: 650;
+        color: white;
+        background: linear-gradient(135deg, rgba(124,58,237,0.95), rgba(99,102,241,0.9));
+        box-shadow: 0 10px 22px rgba(124,58,237,0.18);
+        transition: transform .08s ease, filter .15s ease, box-shadow .15s ease, opacity .15s ease;
+      }
+
+      button:hover{ filter: brightness(1.06); }
+      button:active{ transform: translateY(1px); }
+      button.secondary{
+        background: rgba(255,255,255,0.08);
+        border: 1px solid rgba(255,255,255,0.14);
+        color: var(--text);
+        box-shadow: none;
+      }
+      button.secondary:hover{ background: rgba(255,255,255,0.10); }
+
+      /* Little status pill used in headers */
+      .status{
+        display:inline-flex;
+        align-items:center;
+        gap: 8px;
+        padding: 8px 10px;
+        border-radius: 999px;
+        background: rgba(255,255,255,0.06);
+        border: 1px solid rgba(255,255,255,0.12);
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .status .miniDot{
+        width: 8px;
+        height: 8px;
+        border-radius: 999px;
+        background: rgba(255,255,255,0.6);
+      }
+
+      /* Output badges */
+      .pill{
+        display:inline-flex;
+        align-items:center;
+        gap: 8px;
+        padding: 8px 10px;
+        border-radius: 999px;
+        background: rgba(255,255,255,0.07);
+        border: 1px solid rgba(255,255,255,0.12);
+        color: var(--muted);
+        margin-right: 8px;
+        margin-bottom: 8px;
+        font-size: 13px;
+      }
+
+      .pill strong{ color: var(--text); }
+
+      .sectionTitle{
+        margin: 14px 0 8px;
+        font-size: 13px;
+        color: var(--muted);
+        letter-spacing: 0.2px;
+      }
+
+      .miniCard{
+        background: var(--card2);
+        border: 1px solid rgba(255,255,255,0.12);
+        border-radius: 14px;
+        padding: 12px;
+        margin: 10px 0;
+      }
+
+      .miniCard b{ display:block; margin-bottom:6px; }
+
+      /* JSON/debug blocks */
+      pre{
+        white-space: pre-wrap;
+        word-break: break-word;
+        background: rgba(0,0,0,0.25);
+        border: 1px solid rgba(255,255,255,0.12);
+        border-radius: 14px;
+        padding: 12px;
+        color: rgba(255,255,255,0.9);
+        overflow:auto;
+      }
+
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; }
+
+      /* Small helper text */
+      .small{ font-size: 13px; color: var(--muted); }
+
+      .divider{
+        height:1px;
+        background: rgba(255,255,255,0.12);
+        margin: 12px 0;
+      }
+
+      .hint{
+        color: var(--muted2);
+        font-size: 12px;
+        line-height: 1.5;
+      }
+
+      /* Inline colors for messages */
+      .ok{ color: rgba(34,197,94,0.95); }
+      .err{ color: rgba(251,113,133,0.95); }
+    </style>
+  </head>
+
+  <body>
+    <div class="wrap">
+      <div class="topbar">
+        <div>
+          <div class="title">
+            <div class="logo">GG</div>
+            <div>
+              <h1>GreenwashGuard</h1>
+              <div class="subtitle">
+                Ingest text → compute a greenwashing risk score → review reasons + evidence.
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="badge">
+          <span class="dot"></span>
+          <span>API running on <span class="mono">localhost:8000</span></span>
+        </div>
+      </div>
+
+      <div class="grid">
+        <!-- LEFT: Main flow (ingest -> score -> evidence) -->
+        <div class="card">
+          <div class="cardHeader">
+            <div>
+              <h2>1) Ingest a document</h2>
+              <p>Paste plain text from a report, press ingest, then score.</p>
+            </div>
+            <div id="ingestStatus" class="status"><span class="miniDot"></span><span>Idle</span></div>
+          </div>
+          <div class="cardBody">
+            <div class="row">
+              <div class="field">
+                <label for="ticker">Ticker</label>
+                <input id="ticker" value="XOM" />
+              </div>
+
+              <div class="field">
+                <label for="year">Year</label>
+                <input id="year" type="number" value="2024" />
+              </div>
+
+              <div class="field">
+                <label for="docType">Doc type</label>
+                <select id="docType">
+                  <option value="sustainability_report">sustainability_report</option>
+                  <option value="annual_report">annual_report</option>
+                  <option value="investor_deck">investor_deck</option>
+                </select>
+              </div>
+            </div>
+
+            <div style="margin-top:10px;">
+              <label for="content">Document content (plain text)</label>
+              <textarea id="content">We are committed to net zero and the energy transition. Scope 1 and Scope 2 emissions are disclosed. Our upstream exploration and drilling includes new fields and production growth. We invest in hydrogen and carbon capture (CCS). This is a sample text—paste a real report excerpt here.</textarea>
+              <div class="hint">Tip: paste a few paragraphs from a sustainability report or annual report section.</div>
+            </div>
+
+            <div class="actions">
+              <button onclick="ingest()">Ingest</button>
+              <button class="secondary" onclick="score()">Compute Score</button>
+              <button class="secondary" onclick="loadEvidence()">Load Evidence</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT: Score + company lookup -->
+        <div>
+          <div class="card" style="margin-bottom:16px;">
+            <div class="cardHeader">
+              <div>
+                <h2>2) Score</h2>
+                <p>This is the “summary view” of the results.</p>
+              </div>
+              <div id="scoreStatus" class="status"><span class="miniDot"></span><span>Idle</span></div>
+            </div>
+            <div class="cardBody">
+              <div id="scoreOutput" class="small">Run <b>Compute Score</b> after ingesting at least one document.</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="cardHeader">
+              <div>
+                <h2>Company lookup</h2>
+                <p>Right now this only searches the seeded demo companies.</p>
+              </div>
+            </div>
+            <div class="cardBody">
+              <label for="lookupQ">Search</label>
+              <div class="row">
+                <div class="field" style="min-width:200px;">
+                  <input id="lookupQ" placeholder="try: xom, shell, bp" />
+                </div>
+                <div>
+                  <button class="secondary" onclick="lookup()">Search</button>
+                </div>
+              </div>
+
+              <div class="divider"></div>
+              <div id="lookupOutput" class="small">Results show here.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- FULL WIDTH: Evidence list -->
+        <div class="card" style="grid-column: 1 / -1;">
+          <div class="cardHeader">
+            <div>
+              <h2>3) Evidence</h2>
+              <p>Snippets pulled from your text so you can see why the score happened.</p>
+            </div>
+          </div>
+          <div class="cardBody">
+            <div id="evidenceOutput" class="small">Press <b>Load Evidence</b> after scoring.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // BASE is empty so requests go to the same host/port that served this page
+      const BASE = "";
+
+      // Grab current form values
+      function getInputs() {
+        return {
+          ticker: document.getElementById("ticker").value.trim().toUpperCase(),
+          year: Number(document.getElementById("year").value),
+          doc_type: document.getElementById("docType").value,
+          content: document.getElementById("content").value
+        };
+      }
+
+      // Pretty-print JSON for the “raw response” section
+      function pretty(obj) {
+        return `<pre class="mono">${JSON.stringify(obj, null, 2)}</pre>`;
+      }
+
+      // Update the little status bubble (idle / working / ok / error)
+      function setStatus(id, text, kind="idle") {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const dot = el.querySelector(".miniDot");
+        const span = el.querySelector("span:last-child");
+        if (span) span.textContent = text;
+
+        if (dot) {
+          if (kind === "ok") dot.style.background = "rgba(34,197,94,0.95)";
+          else if (kind === "err") dot.style.background = "rgba(251,113,133,0.95)";
+          else if (kind === "busy") dot.style.background = "rgba(251,191,36,0.95)";
+          else dot.style.background = "rgba(255,255,255,0.6)";
+        }
+      }
+
+      // Send the document text to the backend and store it in SQLite
+      async function ingest() {
+        setStatus("ingestStatus", "Ingesting…", "busy");
+        const data = getInputs();
+
+        try {
+          const resp = await fetch(`${BASE}/v1/ingest`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(data)
+          });
+
+          const json = await resp.json();
+
+          if (!resp.ok) {
+            setStatus("ingestStatus", `Error: ${json.error || "unknown"}`, "err");
+            return;
+          }
+
+          setStatus("ingestStatus", `OK (doc_id=${json.doc_id})`, "ok");
+        } catch (e) {
+          setStatus("ingestStatus", `Network error: ${e.message}`, "err");
+        }
+      }
+
+      // Ask the backend to compute + store the score for this ticker/year
+      async function score() {
+        setStatus("scoreStatus", "Scoring…", "busy");
+        const out = document.getElementById("scoreOutput");
+        out.innerHTML = "";
+
+        const { ticker, year } = getInputs();
+
+        try {
+          const resp = await fetch(`${BASE}/v1/score`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ ticker, year })
+          });
+
+          const json = await resp.json();
+
+          if (!resp.ok) {
+            setStatus("scoreStatus", `Error: ${json.error || "unknown"}`, "err");
+            out.innerHTML = `<div class="miniCard"><b class="err">Error</b><div class="small">${json.error || "unknown error"}</div></div>`;
+            return;
+          }
+
+          setStatus("scoreStatus", "Done", "ok");
+
+          // Render the quick “human view” + the raw JSON underneath
+          out.innerHTML = `
+            <div>
+              <span class="pill"><strong>Overall</strong> ${json.overall_score}/100</span>
+              <span class="pill">claims_capex ${json.subscores.claims_capex}</span>
+              <span class="pill">disclosure ${json.subscores.disclosure_completeness}</span>
+              <span class="pill">controversy ${json.subscores.controversy_signal}</span>
+            </div>
+
+            <div class="sectionTitle">Top reasons</div>
+            ${json.top_reasons.map(r => `
+              <div class="miniCard">
+                <b>${r.reason}</b>
+                <div class="small">weight: ${r.weight}</div>
+              </div>
+            `).join("")}
+
+            <div class="sectionTitle">Raw response</div>
+            ${pretty(json)}
+          `;
+        } catch (e) {
+          setStatus("scoreStatus", `Network error: ${e.message}`, "err");
+          out.innerHTML = `<div class="miniCard"><b class="err">Network error</b><div class="small">${e.message}</div></div>`;
+        }
+      }
+
+      // Pull the evidence rows for this ticker/year and list them out
+      async function loadEvidence() {
+        const out = document.getElementById("evidenceOutput");
+        out.innerHTML = `<div class="small">Loading…</div>`;
+
+        const { ticker, year } = getInputs();
+
+        try {
+          const resp = await fetch(`${BASE}/v1/evidence/${ticker}/${year}`);
+          const json = await resp.json();
+
+          if (!resp.ok) {
+            out.innerHTML = `<div class="miniCard"><b class="err">Error</b><div class="small">${json.error || "unknown"}</div></div>`;
+            return;
+          }
+
+          out.innerHTML = `
+            <div class="sectionTitle">Evidence entries (${json.evidence.length})</div>
+            ${json.evidence.map(ev => `
+              <div class="miniCard">
+                <div class="small"><b>${ev.category}</b> • weight ${ev.weight}</div>
+                <div style="margin-top:8px; color: rgba(255,255,255,0.9);">${ev.snippet}</div>
+              </div>
+            `).join("") || `<div class="small">No evidence found yet. Try ingest + score first.</div>`}
+          `;
+        } catch (e) {
+          out.innerHTML = `<div class="miniCard"><b class="err">Network error</b><div class="small">${e.message}</div></div>`;
+        }
+      }
+
+      // Search seeded companies by ticker/name
+      async function lookup() {
+        const q = document.getElementById("lookupQ").value.trim();
+        const out = document.getElementById("lookupOutput");
+        out.innerHTML = `<div class="small">Searching…</div>`;
+
+        try {
+          const resp = await fetch(`${BASE}/v1/company/lookup?q=${encodeURIComponent(q)}`);
+          const json = await resp.json();
+
+          if (!resp.ok) {
+            out.innerHTML = `<div class="miniCard"><b class="err">Error</b><div class="small">Lookup failed</div></div>`;
+            return;
+          }
+
+          out.innerHTML = `
+            ${json.results.map(r => `
+              <div class="miniCard">
+                <b>${r.ticker} — ${r.name}</b>
+                <div class="small">${r.sector}</div>
+              </div>
+            `).join("") || "<div class='small'>No results</div>"}
+          `;
+        } catch (e) {
+          out.innerHTML = `<div class="miniCard"><b class="err">Network error</b><div class="small">${e.message}</div></div>`;
+        }
+      }
+    </script>
+  </body>
+</html>
